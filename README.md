@@ -9,7 +9,7 @@ Routing MPLS Underlay Network*, in RFC XML v3 format for
 
 Read the draft:
 
-- [Editor's copy](https://next-hopself.github.io/SR-MPLSv6/) (HTML, published
+- [Editor's copy](https://daryll-swer.github.io/SR-MPLSv6/) (HTML, published
   from `main`)
 - [Plain text](draft-swer-spring-sr-mplsv6.txt), in this repository
 
