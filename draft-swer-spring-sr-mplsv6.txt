@@ -24,11 +24,11 @@ Abstract
    This document specifies procedures for network layer awareness in the
    SR-MPLS data plane when IPv4 packets are carried using a Prefix-SID
    bound to an IPv6 prefix, without a service label.  The procedures
-   address identification of the exposed payload after label removal and
-   selection of the appropriate Explicit NULL label.  They cover
-   penultimate hop popping, replacement with Explicit NULL, and ultimate
-   hop popping, without requiring an additional label to identify IPv4
-   packets.
+   address identification of the exposed payload after labels are popped
+   and selection of the appropriate Explicit NULL label.  They cover
+   penultimate hop popping, swapping a label for an Explicit NULL label,
+   and ultimate hop popping, without requiring an additional label to
+   identify IPv4 packets.
 
 About This Document
 
@@ -122,10 +122,10 @@ Table of Contents
    global routing table, i.e., without a service label.  Such packets
    carry the egress PE's Prefix-SID label, which is bound to an IPv6
    prefix.  A node that pops this label and exposes the payload, or
-   replaces it with an Explicit NULL label, needs to identify the
-   payload's network layer protocol.  Ambiguity in how that protocol is
-   determined can lead to inconsistent forwarding behavior and
-   interoperability problems.
+   swaps it for an Explicit NULL label, needs to identify the payload's
+   network layer protocol.  Ambiguity in how that protocol is determined
+   can lead to inconsistent forwarding behavior and interoperability
+   problems.
 
    Some implementations use an approach similar to IPv6 Provider Edge
    (6PE) [RFC4798], in which BGP Labeled Unicast (BGP-LU) [RFC8277], or
@@ -134,7 +134,7 @@ Table of Contents
    label.  This approach increases the required label stack depth.  When
    the IPv4 Explicit NULL label is used, packets using this option
    arrive at the egress PE with that label, even if the outer transport
-   label is removed by penultimate hop popping (PHP).  This prevents
+   label is popped through penultimate hop popping (PHP).  This prevents
    delivery of an unlabeled IPv4 packet over the final link.
 
    Services that use a bottom-of-stack service label, including VRF-
@@ -239,8 +239,8 @@ Table of Contents
    [RFC3032]).  Accordingly, the label initially pushed onto a network
    layer packet must be associated either with a single network layer
    protocol or with a specified set of protocols distinguishable by
-   inspecting the network layer header.  Any label value that replaces
-   this label in transit must satisfy the same criteria.
+   inspecting the network layer header.  Any label value used when
+   swapping this label in transit must satisfy the same criteria.
 
    In SR-MPLSv6, the ingress PE resolves an IPv4 route whose BGP next
    hop is the IPv6 loopback address of the egress PE [RFC8950], and
@@ -293,10 +293,10 @@ Table of Contents
 2.3.  Explicit NULL
 
    For IS-IS, when the Prefix-SID is advertised with both the P-Flag and
-   the E-Flag set, the penultimate hop replaces the corresponding label
-   with an Explicit NULL label, with a value of "0 for IPv4 and 2 for
-   IPv6" (Sections 2.1 and 2.1.1.3 of [RFC8667]).  Section 6 of
-   [RFC8666] specifies the corresponding behavior for OSPFv3.  These
+   the E-Flag set, the penultimate hop swaps the corresponding label for
+   an Explicit NULL label, with a value of "0 for IPv4 and 2 for IPv6"
+   (Sections 2.1 and 2.1.1.3 of [RFC8667]).  Section 6 of [RFC8666]
+   specifies the corresponding behavior for OSPFv3.  These
    specifications do not explicitly state whether the value is selected
    according to the address family of the advertised prefix or according
    to the network layer protocol of the packet being forwarded.
@@ -322,7 +322,7 @@ Table of Contents
    ultimate hop (Section 2.1.1.3 of [RFC8667]).  Section 6 of [RFC8666]
    specifies the corresponding behavior for OSPFv3, using the NP-Flag
    set and the E-Flag clear.  The penultimate hop neither pops the label
-   nor replaces it with an Explicit NULL label.
+   nor swaps it for an Explicit NULL label.
 
    In the SR-MPLSv6 case considered here, the ultimate hop is the egress
    PE, and the received label corresponds to its own Prefix-SID bound to
@@ -363,7 +363,7 @@ Table of Contents
    Services in which the bottom-of-stack label is a service label, such
    as BGP/MPLS IP VPNs [RFC4364] [RFC4659], are not affected by the
    ambiguity described above.  For such services, the Prefix-SID label
-   is not at the bottom of the stack.  Removing it therefore leaves a
+   is not at the bottom of the stack.  Popping it therefore leaves a
    labeled packet rather than exposing the network layer header.  The
    service label determines the subsequent forwarding treatment at the
    egress PE according to the applicable service procedures.
@@ -387,8 +387,8 @@ Table of Contents
    bottom of the stack.  These packets carry no service label.
 
    Processing of the ELI/EL pair follows [RFC6790] and [RFC8662].  The
-   procedures below specify the network layer processing when label
-   removal exposes the payload.  Packets with other labels following the
+   procedures below specify the network layer processing when popping
+   labels exposes the payload.  Packets with other labels following the
    Prefix-SID label are processed as specified in [RFC8660] and are not
    affected by this document.
 
@@ -432,7 +432,7 @@ Table of Contents
    When the penultimate hop pops the Prefix-SID label and the label
    stack becomes empty, it MUST determine the payload address family as
    specified in Section 3.1 and apply the forwarding procedures below.
-   The same requirements apply when it also removes an immediately
+   The same requirements apply when it also pops an immediately
    following ELI/EL pair in accordance with Section 4.4 of [RFC6790],
    leaving the label stack empty.
 
@@ -453,9 +453,9 @@ Table of Contents
 
    If the penultimate hop retains the ELI/EL pair, it forwards the
    labeled packet to the ultimate hop.  The ultimate hop processes the
-   pair as specified in Section 4.1 of [RFC6790].  When removal of the
-   pair empties the label stack, the ultimate hop MUST determine the
-   payload address family as specified in Section 3.1 and apply the
+   pair as specified in Section 4.1 of [RFC6790].  When popping the pair
+   empties the label stack, the ultimate hop MUST determine the payload
+   address family as specified in Section 3.1 and apply the
    corresponding network layer processing requirements in Section 3.4.
 
 3.3.  Explicit NULL
@@ -464,16 +464,16 @@ Table of Contents
    advertised with both the P-Flag and the E-Flag set for IS-IS
    (Section 2.1.1.3 of [RFC8667]), or with both the NP-Flag and the
    E-Flag set for OSPFv3 (Section 6 of [RFC8666]).  In either case, the
-   penultimate hop replaces the corresponding label with an Explicit
-   NULL label.
+   penultimate hop swaps the corresponding label for an Explicit NULL
+   label.
 
    The ingress PE and the transit nodes behave as described in
-   Section 3.2.  When the penultimate hop replaces a Prefix-SID label
-   that has the S bit set with an Explicit NULL label, it MUST determine
-   the payload address family as specified in Section 3.1, and MUST
-   select the Explicit NULL label according to the payload address
-   family rather than according to the address family of the prefix to
-   which the Prefix-SID is bound:
+   Section 3.2.  When the penultimate hop swaps a Prefix-SID label that
+   has the S bit set for an Explicit NULL label, it MUST determine the
+   payload address family as specified in Section 3.1, and MUST select
+   the Explicit NULL label according to the payload address family
+   rather than according to the address family of the prefix to which
+   the Prefix-SID is bound:
 
    *  If the payload is IPv4, the penultimate hop MUST use the IPv4
       Explicit NULL label (0).
@@ -493,9 +493,9 @@ Table of Contents
    Section 2 of [RFC4182], then processes the ELI/EL pair as specified
    in Section 4.1 of [RFC6790].
 
-   When removal of the pair empties the label stack, the ultimate hop
-   MUST determine the payload address family as specified in Section 3.1
-   and apply the corresponding network layer processing requirements in
+   When popping the pair empties the label stack, the ultimate hop MUST
+   determine the payload address family as specified in Section 3.1 and
+   apply the corresponding network layer processing requirements in
    Section 3.4.
 
 3.4.  Ultimate Hop Popping
@@ -510,8 +510,8 @@ Table of Contents
    The ingress PE and the transit nodes apply the PUSH and CONTINUE
    operations as specified in [RFC8660].  The penultimate hop forwards
    the packet with the label corresponding to the Prefix-SID at the
-   ultimate hop, without popping it or replacing it with an Explicit
-   NULL label.
+   ultimate hop, without popping it or swapping it for an Explicit NULL
+   label.
 
    The ultimate hop pops the Prefix-SID label and processes any
    immediately following ELI/EL pair as specified in Section 4.1 of
@@ -664,7 +664,8 @@ Table of Contents
      | Core links (PE-P, P-P,   | IPv6-only point-to-point links     |
      | and PE-PE where present) | running IS-IS; carry SR-MPLS       |
      +--------------------------+------------------------------------+
-     | Access links (PE-CE)     | Dual-stack (IPv4 and IPv6)         |
+     | Attachment Circuits (PE- | Dual-stack (IPv4 and IPv6)         |
+     | CE)                      |                                    |
      +--------------------------+------------------------------------+
      | Overlay (PE-PE)          | IPv6-only iBGP sessions; IPv4 NLRI |
      |                          | with IPv6 next hops [RFC8950]      |
@@ -696,7 +697,7 @@ Table of Contents
    that procedure.  If an ELI/EL pair can remain on packets sent to the
    egress PE under Section 3.2 or 3.3, the ingress PE MUST NOT send
    those packets unless the egress PE implements the applicable label
-   removal and network layer processing procedures.
+   popping and network layer processing procedures.
 
    Where the required support cannot be ensured, operators may use the
    approaches described in Section 2.5 to carry IPv4 traffic towards the
@@ -711,7 +712,7 @@ Table of Contents
 
 6.2.  IPv4 Forwarding over IPv6-Only Links
 
-   When the penultimate hop removes the entire label stack from IPv4
+   When the penultimate hop pops the entire label stack from IPv4
    packets under Section 3.2, the ultimate hop receives native IPv4
    packets on core-facing interfaces that have no IPv4 address.  On
    links that require link-layer address resolution, the penultimate hop
@@ -741,7 +742,7 @@ Table of Contents
    An Entropy Label Indicator (ELI) and Entropy Label (EL) pair may be
    placed immediately below the Prefix-SID label (Section 7.1 of
    [RFC8662]).  Processing of the pair follows [RFC6790].  A penultimate
-   hop that recognizes the ELI may remove the pair during PHP, provided
+   hop that recognizes the ELI may pop the pair during PHP, provided
    that doing so does not diminish load balancing on the next hop
    (Section 4.4 of [RFC6790]); otherwise, the pair is processed at the
    ultimate hop.
