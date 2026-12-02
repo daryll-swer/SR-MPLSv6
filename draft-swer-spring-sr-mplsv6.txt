@@ -664,7 +664,8 @@ Table of Contents
      | Core links (PE-P, P-P,   | IPv6-only point-to-point links     |
      | and PE-PE where present) | running IS-IS; carry SR-MPLS       |
      +--------------------------+------------------------------------+
-     | Access links (PE-CE)     | Dual-stack (IPv4 and IPv6)         |
+     | Attachment Circuits (PE- | Dual-stack (IPv4 and IPv6)         |
+     | CE)                      |                                    |
      +--------------------------+------------------------------------+
      | Overlay (PE-PE)          | IPv6-only iBGP sessions; IPv4 NLRI |
      |                          | with IPv6 next hops [RFC8950]      |

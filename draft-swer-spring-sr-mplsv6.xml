@@ -549,7 +549,7 @@ CE1 ----- PE1 ----------<          >---------- PE2 ----- CE2
             <td>IPv6-only point-to-point links running IS-IS; carry SR-MPLS</td>
           </tr>
           <tr>
-            <td>Access links (PE-CE)</td>
+            <td>Attachment Circuits (PE-CE)</td>
             <td>Dual-stack (IPv4 and IPv6)</td>
           </tr>
           <tr>
